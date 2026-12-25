@@ -46,15 +46,18 @@ where
     if app.bundle.app_info.get("CFBundleIdentifier").and_then(|v| v.as_string())
         == Some("cn.oily.gnoix.37L5K557K8")
     {
-        let group = format!("{}.cn.oily.gnoix.private", team.team_id);
-        let entry = entitlements
-            .entry("keychain-access-groups")
-            .or_insert_with(|| plist::Value::Array(Vec::new()));
-        if let plist::Value::Array(ref mut groups) = entry {
-            if !groups.iter().any(|v| v.as_string() == Some(group.as_str())) {
-                groups.push(plist::Value::String(group));
-            }
+        let group = plist::Value::String(format!("{}.cn.oily.gnoix.private", team.team_id));
+        let mut groups = match entitlements.get("keychain-access-groups") {
+            Some(plist::Value::Array(existing)) => existing.clone(),
+            _ => Vec::new(),
+        };
+        if !groups.iter().any(|v| v.as_string() == group.as_string()) {
+            groups.push(group);
         }
+        entitlements.insert(
+            "keychain-access-groups".to_string(),
+            plist::Value::Array(groups),
+        );
     }
     if matches!(
         special,
